@@ -1,0 +1,10 @@
+^C:\USERS\JUANP\PROGRAMMING\OPENGL\BUILD\CMAKEFILES\55306971C014D07FF3D0C70ACBCD1A2A\GENERATE.STAMP.RULE
+setlocal
+D:\VS2026\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe -SC:/Users/juanp/Programming/opengl -BC:/Users/juanp/Programming/opengl/build --check-stamp-list CMakeFiles/generate.stamp.list --vs-solution-file C:/Users/juanp/Programming/opengl/build/OpenGL.slnx
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

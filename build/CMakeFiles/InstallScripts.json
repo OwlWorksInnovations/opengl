@@ -1,0 +1,12 @@
+{
+	"InstallScripts" : 
+	[
+		"C:/Users/juanp/Programming/opengl/build/cmake_install.cmake",
+		"C:/Users/juanp/Programming/opengl/build/glfw_build/cmake_install.cmake",
+		"C:/Users/juanp/Programming/opengl/build/glfw_build/src/cmake_install.cmake",
+		"C:/Users/juanp/Programming/opengl/build/glfw_build/docs/cmake_install.cmake",
+		"C:/Users/juanp/Programming/opengl/build/glm_build/cmake_install.cmake",
+		"C:/Users/juanp/Programming/opengl/build/glm_build/glm/cmake_install.cmake"
+	],
+	"Parallel" : false
+}
