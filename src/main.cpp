@@ -7,7 +7,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
-#include <string_view>
+#include <random>
 
 constexpr int WINDOW_WIDTH = 800;
 constexpr int WINDOW_HEIGHT = 600;
@@ -23,6 +23,13 @@ std::string readFile(const std::string &fileName)
     std::stringstream buffer;
     buffer << file.rdbuf();
     return buffer.str();
+}
+
+glm::vec3 generateRandomColor()
+{
+    static std::mt19937 gen(std::random_device{}());
+    static std::uniform_real_distribution<float> dis(0.0f, 1.0f);
+    return {dis(gen), dis(gen), dis(gen)};
 }
 
 int main()
@@ -55,13 +62,13 @@ int main()
 
     glViewport(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT);
     glEnable(GL_DEPTH_TEST);
+    glfwSwapInterval(1);
 
     // Information
     std::cout << glGetString(GL_VERSION) << std::endl;
     std::cout << glGetString(GL_RENDERER) << std::endl;
 
     // VBO & VAO Setup
-    glm::vec3 cubePos = {0.5f, 0.5f, 0.5};
     float vertices[] = {
         // Front (+Z)
         -0.5f,
@@ -189,6 +196,7 @@ int main()
     glGenBuffers(1, &VBO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
     // VAO is like instructions on how to read this book (VBO in this case), things like textures, colors, so on get stored in here.
     GLuint VAO;
@@ -256,11 +264,14 @@ int main()
     }
 
     // Camera
+    float cameraSpeed = 5.0f;
+    double prevMouseX = 0;
+    double prevMouseY = 0;
+
     glm::vec3 camPosition = glm::vec3(0.0f, 0.0f, 3.0f);
     glm::vec3 camTarget = glm::vec3(0.0f, 0.0f, 0.0f);
     glm::vec3 camUp = glm::vec3(0.0f, 1.0f, 0.0f);
 
-    glm::mat4 model = glm::mat4(1.0f);
     glm::mat4 view = glm::lookAt(camPosition, camTarget, camUp);
     glm::mat4 projection = glm::perspective(
         glm::radians(45.0f),
@@ -268,23 +279,106 @@ int main()
         0.1f,
         100.0f);
 
+    glm::mat4 model = glm::mat4(1.0f);
+    model = glm::translate(model, glm::vec3(-1.0f, 0.0f, 0.0f));
     model = glm::rotate(model, glm::radians(30.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+
+    glm::mat4 model2 = glm::mat4(1.0f);
+    model2 = glm::translate(model2, glm::vec3(1.0f, 0.0f, 0.0f));
+    model2 = glm::rotate(model2, glm::radians(-30.0f), glm::vec3(0.0f, 1.0f, 0.0f));
 
     glUseProgram(shaderProgram);
     GLint modelUniform = glGetUniformLocation(shaderProgram, "model");
-    glUniformMatrix4fv(modelUniform, 1, GL_FALSE, glm::value_ptr(model));
+
     GLint viewUniform = glGetUniformLocation(shaderProgram, "view");
     glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
     GLint projectionUniform = glGetUniformLocation(shaderProgram, "projection");
     glUniformMatrix4fv(projectionUniform, 1, GL_FALSE, glm::value_ptr(projection));
 
+    GLint colorUniform = glGetUniformLocation(shaderProgram, "color");
+    glm::vec3 c = generateRandomColor();
+    glUniform3fv(colorUniform, 1, glm::value_ptr(c));
+
+    float lastTime = glfwGetTime();
     glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
     while (!glfwWindowShouldClose(window))
     {
+        float currentTime = glfwGetTime();
+        float deltaTime = currentTime - lastTime;
+        lastTime = currentTime;
+
+        // Logic
+        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+
+        if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+        {
+            camPosition = glm::vec3(camPosition.x, camPosition.y, camPosition.z - cameraSpeed * deltaTime);
+            view = glm::lookAt(camPosition, camTarget, camUp);
+            glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
+        }
+        if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+        {
+            camPosition = glm::vec3(camPosition.x, camPosition.y, camPosition.z + cameraSpeed * deltaTime);
+            view = glm::lookAt(camPosition, camTarget, camUp);
+            glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
+        }
+        if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+        {
+            camPosition = glm::vec3(camPosition.x - cameraSpeed * deltaTime, camPosition.y, camPosition.z);
+            view = glm::lookAt(camPosition, camTarget, camUp);
+            glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
+        }
+        if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+        {
+            camPosition = glm::vec3(camPosition.x + cameraSpeed * deltaTime, camPosition.y, camPosition.z);
+            view = glm::lookAt(camPosition, camTarget, camUp);
+            glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
+        }
+
+        double mouseX = 0;
+        double mouseY = 0;
+        glfwGetCursorPos(window, &mouseX, &mouseY);
+        if (mouseX > prevMouseX)
+        {
+            camTarget = glm::vec3(camTarget.x + 5 * deltaTime, camTarget.y, camTarget.z);
+            view = glm::lookAt(camPosition, camTarget, camUp);
+            glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
+        }
+        if (mouseX < prevMouseX)
+        {
+            camTarget = glm::vec3(camTarget.x - 5 * deltaTime, camTarget.y, camTarget.z);
+            view = glm::lookAt(camPosition, camTarget, camUp);
+            glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
+        }
+        if (mouseY > prevMouseY)
+        {
+            camTarget = glm::vec3(camTarget.x, camTarget.y - 5 * deltaTime, camTarget.z);
+            view = glm::lookAt(camPosition, camTarget, camUp);
+            glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
+        }
+        if (mouseY < prevMouseY)
+        {
+            camTarget = glm::vec3(camTarget.x, camTarget.y + 5 * deltaTime, camTarget.z);
+            view = glm::lookAt(camPosition, camTarget, camUp);
+            glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
+        }
+        prevMouseX = mouseX;
+        prevMouseY = mouseY;
+
+        // Drawing
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         glUseProgram(shaderProgram);
         glBindVertexArray(VAO);
+
+        // Cube one
+        glUniformMatrix4fv(modelUniform, 1, GL_FALSE, glm::value_ptr(model));
+        model = glm::rotate(model, glm::radians(50.0f * deltaTime), glm::vec3(0.0f, 1.0f, 0.0f));
+        glDrawArrays(GL_TRIANGLES, 0, 36);
+
+        // Cube two
+        glUniformMatrix4fv(modelUniform, 1, GL_FALSE, glm::value_ptr(model2));
+        model2 = glm::rotate(model2, glm::radians(-50.0f * deltaTime), glm::vec3(0.0f, 1.0f, 0.0f));
         glDrawArrays(GL_TRIANGLES, 0, 36);
 
         glfwSwapBuffers(window);
