@@ -265,14 +265,19 @@ int main()
 
     // Camera
     float cameraSpeed = 5.0f;
+    float mouseSensitivity = 0.1f;
     double prevMouseX = 0;
     double prevMouseY = 0;
+    float yaw = -90.0f;
+    float pitch = 0;
+    bool firstMouse = true;
 
     glm::vec3 camPosition = glm::vec3(0.0f, 0.0f, 3.0f);
-    glm::vec3 camTarget = glm::vec3(0.0f, 0.0f, 0.0f);
+    glm::vec3 camFront = glm::vec3(0.0f, 0.0f, 0.0f);
     glm::vec3 camUp = glm::vec3(0.0f, 1.0f, 0.0f);
+    glm::vec3 direction;
 
-    glm::mat4 view = glm::lookAt(camPosition, camTarget, camUp);
+    glm::mat4 view = glm::lookAt(camPosition, camFront, camUp);
     glm::mat4 projection = glm::perspective(
         glm::radians(45.0f),
         static_cast<float>(WINDOW_WIDTH) / static_cast<float>(WINDOW_HEIGHT),
@@ -300,6 +305,7 @@ int main()
     glUniform3fv(colorUniform, 1, glm::value_ptr(c));
 
     float lastTime = glfwGetTime();
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
     while (!glfwWindowShouldClose(window))
     {
@@ -308,62 +314,65 @@ int main()
         lastTime = currentTime;
 
         // Logic
-        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+        // Mouse movement
+        // Basically find offset, times offset by sensitivty, plus that by yaw and pitch then clamp yaw and pitch
+        double mouseX = 0;
+        double mouseY = 0;
+        glfwGetCursorPos(window, &mouseX, &mouseY);
+        if (firstMouse)
+        {
+            prevMouseX = mouseX;
+            prevMouseY = mouseY;
+            firstMouse = false;
+        }
+        float xMouseOffset = mouseX - prevMouseX;
+        float yMouseOffset = prevMouseY - mouseY;
+        xMouseOffset *= mouseSensitivity;
+        yMouseOffset *= mouseSensitivity;
+        yaw += xMouseOffset;
+        pitch += yMouseOffset;
+        if (pitch > 89.0f)
+        {
+            pitch = 89.0f;
+        }
+        if (pitch < -89.0f)
+        {
+            pitch = -89.0f;
+        }
+        direction.x = cos(glm::radians(yaw)) * cos(glm::radians(pitch));
+        direction.y = sin(glm::radians(pitch));
+        direction.z = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
+        camFront = glm::normalize(direction);
+        view = glm::lookAt(camPosition, camPosition + camFront, camUp);
+        glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
+
+        prevMouseX = mouseX;
+        prevMouseY = mouseY;
 
         if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
         {
             camPosition = glm::vec3(camPosition.x, camPosition.y, camPosition.z - cameraSpeed * deltaTime);
-            view = glm::lookAt(camPosition, camTarget, camUp);
+            view = glm::lookAt(camPosition, camPosition + camFront * cameraSpeed, camUp);
             glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
         }
         if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
         {
             camPosition = glm::vec3(camPosition.x, camPosition.y, camPosition.z + cameraSpeed * deltaTime);
-            view = glm::lookAt(camPosition, camTarget, camUp);
+            view = glm::lookAt(camPosition, camPosition + camFront * cameraSpeed, camUp);
             glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
         }
         if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
         {
             camPosition = glm::vec3(camPosition.x - cameraSpeed * deltaTime, camPosition.y, camPosition.z);
-            view = glm::lookAt(camPosition, camTarget, camUp);
+            view = glm::lookAt(camPosition, camPosition + camFront * cameraSpeed, camUp);
             glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
         }
         if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
         {
             camPosition = glm::vec3(camPosition.x + cameraSpeed * deltaTime, camPosition.y, camPosition.z);
-            view = glm::lookAt(camPosition, camTarget, camUp);
+            view = glm::lookAt(camPosition, camPosition + camFront * cameraSpeed, camUp);
             glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
         }
-
-        double mouseX = 0;
-        double mouseY = 0;
-        glfwGetCursorPos(window, &mouseX, &mouseY);
-        if (mouseX > prevMouseX)
-        {
-            camTarget = glm::vec3(camTarget.x + 5 * deltaTime, camTarget.y, camTarget.z);
-            view = glm::lookAt(camPosition, camTarget, camUp);
-            glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
-        }
-        if (mouseX < prevMouseX)
-        {
-            camTarget = glm::vec3(camTarget.x - 5 * deltaTime, camTarget.y, camTarget.z);
-            view = glm::lookAt(camPosition, camTarget, camUp);
-            glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
-        }
-        if (mouseY > prevMouseY)
-        {
-            camTarget = glm::vec3(camTarget.x, camTarget.y - 5 * deltaTime, camTarget.z);
-            view = glm::lookAt(camPosition, camTarget, camUp);
-            glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
-        }
-        if (mouseY < prevMouseY)
-        {
-            camTarget = glm::vec3(camTarget.x, camTarget.y + 5 * deltaTime, camTarget.z);
-            view = glm::lookAt(camPosition, camTarget, camUp);
-            glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
-        }
-        prevMouseX = mouseX;
-        prevMouseY = mouseY;
 
         // Drawing
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
