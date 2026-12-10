@@ -13,4 +13,6 @@ add_subdirectory("C:/CPP_INCLUDE/glm" "${CMAKE_BINARY_DIR}/glm_build")
 
 add_executable(opengl src/main.cpp)
 
+target_include_directories(opengl PRIVATE "C:/CPP_INCLUDE/stb")
+
 target_link_libraries(opengl PRIVATE glad glfw glm ${CMAKE_DL_LIBS})
