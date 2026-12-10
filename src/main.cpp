@@ -304,6 +304,7 @@ int main()
     glm::vec3 c = generateRandomColor();
     glUniform3fv(colorUniform, 1, glm::value_ptr(c));
 
+    bool wireFrameToggle = false;
     float lastTime = glfwGetTime();
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
@@ -372,6 +373,19 @@ int main()
             camPosition = glm::vec3(camPosition.x + cameraSpeed * deltaTime, camPosition.y, camPosition.z);
             view = glm::lookAt(camPosition, camPosition + camFront * cameraSpeed, camUp);
             glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
+        }
+        if (glfwGetKey(window, GLFW_KEY_Z) == GLFW_PRESS)
+        {
+            if (!wireFrameToggle)
+            {
+                glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+                wireFrameToggle = true;
+            }
+            else
+            {
+                glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+                wireFrameToggle = false;
+            }
         }
 
         // Drawing
