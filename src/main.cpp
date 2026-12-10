@@ -344,36 +344,35 @@ int main()
         direction.y = sin(glm::radians(pitch));
         direction.z = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
         camFront = glm::normalize(direction);
-        view = glm::lookAt(camPosition, camPosition + camFront, camUp);
-        glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
 
         prevMouseX = mouseX;
         prevMouseY = mouseY;
 
+        float velocity = cameraSpeed * deltaTime;
+        glm::vec3 camRight = glm::normalize(glm::cross(camFront, camUp));
+
+        // By working out the front and right of the camera position, via glm::cross which gives the third arror - think its the hypotonuse (might be spelt wrong)
+        // So to summarise we can work out the third arror we need as long as we have theo ther 2 of them
         if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
         {
-            camPosition = glm::vec3(camPosition.x, camPosition.y, camPosition.z - cameraSpeed * deltaTime);
-            view = glm::lookAt(camPosition, camPosition + camFront * cameraSpeed, camUp);
-            glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
+            camPosition += camFront * velocity;
         }
         if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
         {
-            camPosition = glm::vec3(camPosition.x, camPosition.y, camPosition.z + cameraSpeed * deltaTime);
-            view = glm::lookAt(camPosition, camPosition + camFront * cameraSpeed, camUp);
-            glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
+            camPosition -= camFront * velocity;
         }
         if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
         {
-            camPosition = glm::vec3(camPosition.x - cameraSpeed * deltaTime, camPosition.y, camPosition.z);
-            view = glm::lookAt(camPosition, camPosition + camFront * cameraSpeed, camUp);
-            glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
+            camPosition -= camRight * velocity;
         }
         if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
         {
-            camPosition = glm::vec3(camPosition.x + cameraSpeed * deltaTime, camPosition.y, camPosition.z);
-            view = glm::lookAt(camPosition, camPosition + camFront * cameraSpeed, camUp);
-            glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
+            camPosition += camRight * velocity;
         }
+
+        view = glm::lookAt(camPosition, camPosition + camFront, camUp);
+        glUniformMatrix4fv(viewUniform, 1, GL_FALSE, glm::value_ptr(view));
+
         if (glfwGetKey(window, GLFW_KEY_Z) == GLFW_PRESS)
         {
             if (!wireFrameToggle)
